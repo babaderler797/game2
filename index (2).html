@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Balon Patlatma Oyunu - Bomba Efekti</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #87CEEB;
+    font-family: Arial, sans-serif;
+    transition: background 1s;
+  }
+  #score {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #fff;
+  }
+  #timer {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #fff;
+  }
+  .balloon {
+    position: absolute;
+    width: 50px;
+    height: 70px;
+    border-radius: 50% 50% 50% 50%;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .star {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: yellow;
+    clip-path: polygon(
+      50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 
+      50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%
+    );
+  }
+</style>
+</head>
+<body>
+
+<div id="score">Skor: 0</div>
+<div id="timer">Süre: 30s</div>
+
+<script>
+let score = 0;
+let timeLeft = 30;
+let gameOver = false;
+
+const colors = ["red","blue","green","yellow","pink","purple"];
+const bonusColor = "gold";
+const bombColor = "black";
+
+// Balon üretme
+function createBalloon() {
+  if(gameOver) return;
+  const balloon = document.createElement("div");
+  balloon.classList.add("balloon");
+
+  balloon.style.left = Math.random() * (window.innerWidth - 50) + "px";
+  balloon.style.top = window.innerHeight + "px";
+
+  const rand = Math.random();
+  let type = "normal"; // normal, bonus, bomb
+  if(rand < 0.1) type = "bomb";
+  else if(rand < 0.2) type = "bonus";
+
+  if(type==="bonus") balloon.style.backgroundColor = bonusColor;
+  else if(type==="bomb") balloon.style.backgroundColor = bombColor;
+  else balloon.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+
+  document.body.appendChild(balloon);
+
+  const speed = type==="bonus" ? 4 + Math.random()*2 : 2 + Math.random()*3;
+  const moveInterval = setInterval(()=>{
+    if(gameOver) {
+      clearInterval(moveInterval);
+      balloon.remove();
+      return;
+    }
+    let top = parseFloat(balloon.style.top);
+    top -= speed;
+    balloon.style.top = top + "px";
+    if(top < -70){
+      balloon.remove();
+      clearInterval(moveInterval);
+    }
+  }, 20);
+
+  // Balon tıklanınca
+  balloon.addEventListener("click", ()=>{
+    if(gameOver) return;
+    if(type==="bomb"){
+      gameOver = true;
+      clearInterval(balloonInterval);
+      alert("Bomba patladı! Oyun bitti. Skorunuz: " + score);
+      return;
+    }
+    score += type==="bonus" ? 20 : 10;
+    document.getElementById("score").textContent = "Skor: "+score;
+    createStars(parseFloat(balloon.style.left), parseFloat(balloon.style.top));
+    balloon.remove();
+    clearInterval(moveInterval);
+    updateBackground();
+  });
+}
+
+// Yıldız efekti
+function createStars(x, y){
+  const starCount = 5;
+  for(let i=0;i<starCount;i++){
+    const star = document.createElement("div");
+    star.classList.add("star");
+    star.style.left = x + "px";
+    star.style.top = y + "px";
+    document.body.appendChild(star);
+
+    const angle = Math.random() * 2 * Math.PI;
+    const distance = 50 + Math.random()*30;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance;
+
+    let progress = 0;
+    const starInterval = setInterval(()=>{
+      progress += 0.05;
+      star.style.left = x + dx*progress + "px";
+      star.style.top = y + dy*progress + "px";
+      star.style.opacity = 1 - progress;
+      if(progress>=1){
+        star.remove();
+        clearInterval(starInterval);
+      }
+    }, 20);
+  }
+}
+
+// Arka plan renkleri
+function updateBackground(){
+  if(score <= 50) document.body.style.background = "#87CEEB";
+  else if(score <= 100) document.body.style.background = "#800080";
+  else if(score <= 150) document.body.style.background = "#FFA500";
+  else document.body.style.background = `hsl(${Math.random()*360},50%,70%)`;
+}
+
+// Balon aralığı
+const balloonInterval = setInterval(createBalloon, 400);
+
+// Zamanlayıcı
+const timerInterval = setInterval(()=>{
+  if(gameOver) return;
+  timeLeft--;
+  document.getElementById("timer").textContent = "Süre: "+timeLeft+"s";
+  if(timeLeft <= 0){
+    gameOver = true;
+    clearInterval(balloonInterval);
+    alert("Oyun Bitti! Skorunuz: " + score);
+  }
+}, 1000);
+
+</script>
+</body>
+</html>
